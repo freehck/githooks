@@ -1,0 +1,56 @@
+#!/bin/bash
+# ~/.git-hooks/pre-commit
+
+# This script aims to simplify using global hooks
+# First it runs the hooks from the git repository
+# Second it runs all the hooks from the directories you specified
+#
+# You can specify directories either by using an external vairable
+# or by modifying this file
+#
+# Specifying the variable is in the example below
+#
+# ------------------------- cut -------------------------
+# export GIT_HOOKS_PRE_COMMIT_INCLUDE_DIRECTORIES="""
+# /home/myuser/repos/projectA/pre-commit.d
+# /home/myuser/repos/projectB/pre-commit.d
+# """
+# ------------------------- cut -------------------------
+#
+# Just put it into your shell's rc file. Must work form most IDEs.
+
+### preambula
+
+set -euo pipefail
+
+### configure ###
+
+: ${GIT_HOOKS_PRE_COMMIT_INCLUDE_DIRECTORIES:=}
+
+### run local hook in the repostiory if exists
+
+PROJECT_ROOT=$(git rev-parse --show-toplevel)
+LOCAL_HOOK="$PROJECT_ROOT/.git/hooks/pre-commit"
+if [ -x "$LOCAL_HOOK" ]; then
+    "$LOCAL_HOOK" "$@"
+    if [ $? -ne 0 ]; then
+        exit 1
+    fi
+fi
+
+### run all the scripts from pre-commit.d from all the specified directories
+
+echo "${GIT_HOOKS_PRE_COMMIT_INCLUDE_DIRECTORIES}" |\
+  while read dir; do
+    if [ -z "$dir" ]; then continue; fi
+    if [ ! -d "$dir" ]; then
+      echo "❌ ERROR: cannot run hooks from non-existing directory $dir"
+      exit 2
+    fi
+    for file in "${dir}"/*; do
+      if [ "${file%/\*}" = "$dir" ]; then break; fi
+      source "$file"
+    done
+  done
+
+exit 0
