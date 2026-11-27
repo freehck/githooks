@@ -11,7 +11,7 @@ git config --global core.hooksPath "${git_hooks_dir}"
 
 cat <<EOF
 
-Global pre-commit hook has bee installed into '${git_hooks_dir}/pre-commit'
+Global pre-commit hook has been installed into '${git_hooks_dir}/pre-commit'
 
 Now you can configure pre-commit.d directories the following way:
 
